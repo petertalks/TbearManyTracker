@@ -1,0 +1,25 @@
+{
+  "name": "SSW Polar Vortex Tracker",
+  "short_name": "SSW Tracker",
+  "description": "Live ECMWF 0.25° & Met Office HadCET tracker comparing current stratospheric polar vortex dynamics against Feb 2018 and Jan 2019 SSWs.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f172a",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

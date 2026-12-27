@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>SSW Polar Vortex Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Top Sticky Header -->
+  <header class="app-header">
+    <div class="header-main">
+      <div>
+        <h1 class="app-title">SSW Polar Vortex Tracker</h1>
+        <p id="meta-line" class="meta-line">Loading ECMWF 0.25° &amp; HadCET…</p>
+      </div>
+      <button id="btn-refresh" class="btn-refresh" type="button" aria-label="Update Data">
+        <span class="refresh-icon" aria-hidden="true">↻</span>
+        <span id="refresh-label">Update</span>
+      </button>
+    </div>
+    <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
+    <div id="install-banner" class="install-banner hidden">
+      <span id="install-text">In WhatsApp: tap <b>⋮ → Open in Chrome</b>, then <b>⋮ → Install app</b>.</span>
+      <div class="install-actions">
+        <button id="btn-install-pwa" class="btn-mini hidden" type="button">Install App</button>
+        <button id="btn-dismiss-install" class="btn-close" type="button" aria-label="Dismiss">✕</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- ==================== TAB 1: LIVE TRACKER ==================== -->
+    <section id="tab-tracker" class="tab-panel active">
+      <!-- Live Signal Summary Strip -->
+      <div id="signal-strip" class="signal-strip" aria-label="Current live status"></div>
+
+      <!-- Sticky Chart Controls -->
+      <div class="controls-bar">
+        <div class="toggle-group" role="group" aria-label="Toggle series">
+          <button class="pill active" data-series="2018" type="button"><span class="dot c2018"></span>2018</button>
+          <button class="pill active" data-series="2019" type="button"><span class="dot c2019"></span>2019</button>
+          <button class="pill active" data-series="live" type="button"><span class="dot clive"></span><span id="live-pill-lbl">Live</span></button>
+          <button class="pill active" data-series="fcst" type="button"><span class="dot cfcst"></span>10d Fcst</button>
+        </div>
+        <div class="view-switch" role="group" aria-label="Layout mode">
+          <button id="mode-all" class="seg active" type="button">All 4</button>
+          <button id="mode-focus" class="seg" type="button">Focus</button>
+        </div>
+      </div>
+
+      <!-- Focus-Mode Panel Selector (only shown in Focus mode) -->
+      <div id="focus-tabs" class="focus-tabs hidden" role="tablist">
+        <button class="focus-pill active" data-panel="ural" type="button">1. Ural</button>
+        <button class="focus-pill" data-panel="ehf" type="button">2. EHF</button>
+        <button class="focus-pill" data-panel="u10" type="button">3. 10 hPa</button>
+        <button class="focus-pill" data-panel="cet" type="button">4. UK</button>
+      </div>
+
+      <!-- Unified Tap-to-Inspect Readout -->
+      <div id="readout-bar" class="readout-bar">
+        <span class="readout-hint">Tap any chart to inspect values across all 4 panels (Day 0 = SSW onset / Today).</span>
+      </div>
+
+      <!-- 4 Chart Cards -->
+      <div id="charts-stack" class="charts-stack">
+        <article class="chart-card" data-panel="ural">
+          <div class="card-head">
+            <h2>1. Trigger · Ural Blocking</h2>
+            <span class="card-unit">500 hPa anom (m), 5d trailing</span>
+          </div>
+          <div id="plot-ural" class="chart-box"></div>
+        </article>
+
+        <article class="chart-card" data-panel="ehf">
+          <div class="card-head">
+            <h2>2. Coupling · Upward Wave Pulse</h2>
+            <span class="card-unit">100 hPa EHF (K·m/s), 5d trailing</span>
+          </div>
+          <div id="plot-ehf" class="chart-box"></div>
+        </article>
+
+        <article class="chart-card" data-panel="u10">
+          <div class="card-head">
+            <h2>3. Mechanism · Polar Vortex Wind</h2>
+            <span class="card-unit">10 hPa zonal u at 60°N (m/s)</span>
+          </div>
+          <div id="plot-u10" class="chart-box"></div>
+        </article>
+
+        <article class="chart-card" data-panel="cet">
+          <div class="card-head">
+            <h2>4. Impact · UK Temperature</h2>
+            <span class="card-unit">HadCET + ECMWF 2m anom (°C), 7d</span>
+          </div>
+          <div id="plot-cet" class="chart-box"></div>
+        </article>
+      </div>
+
+      <!-- Optional Timeline Scrubber -->
+      <details class="scrubber-box">
+        <summary>Timeline Replay (Day −20 → Day +45)</summary>
+        <div class="scrubber-inner">
+          <button id="btn-play" class="btn-mini" type="button">▶ Play</button>
+          <input id="day-slider" type="range" min="-18" max="45" step="1" value="45" aria-label="Timeline day" />
+          <span id="slider-readout" class="slider-readout">Day +45</span>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== TAB 2: HOW SSW WORKS ==================== -->
+    <section id="tab-guide" class="tab-panel">
+      <div class="content-card">
+        <h2>What is a Sudden Stratospheric Warming (SSW)?</h2>
+        <p>
+          In winter, a fast ring of westerly winds circles the Arctic about 30 km up (at the <b>10 hPa</b> level)—the
+          <b>Stratospheric Polar Vortex</b>. Normally, those winds trap bitterly cold air over the pole. During a
+          <b>Major SSW</b>, huge atmospheric waves surge up from the lower atmosphere, break against the vortex, warm
+          the polar stratosphere by 30–50 °C in days, and reverse the 10 hPa wind from westerly to easterly.
+        </p>
+      </div>
+
+      <div class="content-card">
+        <h2>The 4-Step Physical Chain</h2>
+        <ol class="chain-list">
+          <li>
+            <b>1. Trigger (Ural Blocking · 500 hPa):</b> A persistent high-pressure ridge over northwest Russia / the
+            Ural Mountains deflects the jet stream and amplifies huge planetary-scale waves (Waves 1 &amp; 2).
+          </li>
+          <li>
+            <b>2. Coupling (Upward Wave Pulse · 100 hPa EHF):</b> A Ural ridge alone is not enough—the waves must travel
+            vertically across the tropopause into the stratosphere. Strong positive <b>100 hPa Eddy Heat Flux
+            (&gt; 20 K·m/s)</b> shows wave energy actively climbing toward the vortex.
+          </li>
+          <li>
+            <b>3. Mechanism (Wind Reversal · 10 hPa at 60°N):</b> When those waves break, they dump easterly momentum
+            into the stratosphere. A <b>Major SSW</b> is officially defined when the zonal-mean wind at 10 hPa, 60°N
+            drops below <b>0 m/s</b> (Day 0 on the charts).
+          </li>
+          <li>
+            <b>4. Surface Impact (UK Temperature · Days +10 to +25):</b> Disrupted winds slowly "drip down" from the
+            stratosphere to the jet stream over 2–3 weeks, pushing the North Atlantic jet south and opening the door to
+            cold easterly winds across the UK.
+          </li>
+        </ol>
+      </div>
+
+      <div class="content-card">
+        <h2>Why 2018 ≠ 2019: Loaded Dice, Not Certainty</h2>
+        <div class="compare-grid">
+          <div class="cmp-box cmp-2018">
+            <h3>Feb 2018 · Beast from the East</h3>
+            <p>
+              Textbook chain reaction: strong Ural blocking launched a massive <b>+63 K·m/s</b> wave pulse, reversing
+              10 hPa winds cleanly on 12 Feb. Downward coupling locked in, plunging UK 7-day temperatures to
+              <b>−6.4 °C</b> below normal ~2–3 weeks later.
+            </p>
+          </div>
+          <div class="cmp-box cmp-2019">
+            <h3>Jan 2019 · Mild SSW Split</h3>
+            <p>
+              The polar vortex split and reversed on 2 Jan, yet the stratosphere failed to couple strongly into the
+              Atlantic jet stream. UK weather stayed mostly mild—proof that an SSW shifts the odds toward UK cold
+              rather than guaranteeing it.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="content-card">
+        <h2>Quick Threshold Cheat Sheet</h2>
+        <ul class="key-list">
+          <li><b>Ural 500 hPa &gt; +100 m:</b> Strong tropospheric blocking high over the Urals.</li>
+          <li><b>100 hPa EHF &gt; +20 K·m/s:</b> Strong upward planetary wave flux entering the stratosphere.</li>
+          <li><b>10 hPa u &lt; 0 m/s:</b> Major SSW wind reversal threshold at 60°N.</li>
+          <li><b>Days +10 to +25:</b> Prime window for UK cold response if downward coupling succeeds.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: DATA & METHODS ==================== -->
+    <section id="tab-sources" class="tab-panel">
+      <div class="content-card">
+        <h2>Live &amp; Historical Data Sources</h2>
+        <ul class="source-list">
+          <li>
+            <b>Live Upper-Air &amp; 10-Day Forecasts:</b> ECMWF IFS 0.25° Open Data (Cycle 50r1,
+            DOI <code>10.21957/open-data</code>), served via Open-Meteo (<code>ecmwf_ifs025</code>). Updated every 6 hours
+            via an automated GitHub Action so mobile refreshes are instant and immune to campus Wi-Fi rate limits.
+          </li>
+          <li>
+            <b>Historical 2018 &amp; 2019 Baselines:</b> NOAA PSL NCEP/NCAR Reanalysis 1 daily pressure-level archives
+            (<code>hgt</code>, <code>vwnd</code>, <code>air</code>, <code>uwnd</code>) and 1991–2020 daily long-term
+            means, pre-exported into a static 13 KB bundle.
+          </li>
+          <li>
+            <b>UK Surface Temperatures:</b> Met Office Hadley Centre Central England Temperature (<b>HadCET</b> v2.1.1.0
+            &amp; provisional daily totals, Open Government Licence v3; Parker et al. 1992, Legg et al. 2025). The
+            2-day reporting lag and 10-day outlook are bridged using ECMWF 0.25° 2 m temperatures averaged across the
+            HadCET station triangle (Stonyhurst, Pershore, Rothamsted).
+          </li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>Spatial Grids &amp; Equations</h2>
+        <ul class="source-list">
+          <li><b>Ural Blocking (Panel 1):</b> Cosine-latitude weighted 500 hPa geopotential height over 55°–70°N,
+            45°–75°E minus 1991–2020 daily climatology, smoothed with a 5-day trailing mean.</li>
+          <li><b>Eddy Heat Flux (Panel 2):</b> Meridional wind <code>v = −V cos(θ)</code> and temperature
+            <code>T</code> at 100 hPa sampled on 8-point longitudinal rings (45° spacing) at 50°N &amp; 65°N.
+            Zonal anomalies give <code>[v'T']</code>, cosine-weighted across latitude and smoothed with a 5-day trailing mean.</li>
+          <li><b>Polar Vortex Wind (Panel 3):</b> Daily zonal-mean wind <code>u = −V sin(θ)</code> at 10 hPa around
+            60°N (8 longitudes). Unsmoothed daily values to preserve exact Day 0 reversal timing.</li>
+          <li><b>UK Temperature (Panel 4):</b> Daily mean temperature minus 1991–2020 HadCET daily climatology,
+            smoothed with a 7-day trailing mean.</li>
+        </ul>
+      </div>
+
+      <div class="content-card">
+        <h2>Important Methodological Caveats</h2>
+        <ul class="source-list">
+          <li><b>Causal (trailing) windows:</b> All rolling averages look backward only (<code>center=False</code>), so
+            forecast values never bleed backward into observed days.</li>
+          <li><b>Deterministic run vs. ensembles:</b> The dotted line tracks a single deterministic ECMWF IFS 0.25°
+            forecast. Stratospheric skill is typically strong out to ~7–10 days, while spread grows rapidly beyond Day 10.</li>
+          <li><b>Grid &amp; climatology approximations:</b> Live 8-point rings cleanly resolve planetary waves 1–3
+            (the waves that reach the stratosphere) but omit wave 4+. Subtracting NOAA R1 climatology from live ECMWF
+            heights can introduce a small inter-model offset.</li>
+          <li><b>Live status:</b> <span id="sources-meta">—</span></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Android-Style Tab Bar -->
+  <nav class="bottom-nav" aria-label="Main navigation">
+    <button class="nav-btn active" data-tab="tab-tracker" type="button">
+      <span class="nav-ico" aria-hidden="true">📈</span>
+      <span>Live Tracker</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-guide" type="button">
+      <span class="nav-ico" aria-hidden="true">🌀</span>
+      <span>SSW Guide</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-sources" type="button">
+      <span class="nav-ico" aria-hidden="true">📚</span>
+      <span>Data &amp; Methods</span>
+    </button>
+  </nav>
+
+  <script src="./vendor/plotly-basic.min.js"></script>
+  <script src="./app.js"></script>
+</body>
+</html>
