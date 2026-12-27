@@ -2,8 +2,8 @@ const CACHE_NAME = "ssw-tracker-v1";
 const STATIC_ASSETS = [
   "./data/baseline.json",
   "./vendor/plotly-basic.min.js",
-  "./icons/icon-192.png",
-  "./icons/icon-512.png",
+  "./icons/icon-192-v2.png",
+  "./icons/icon-512-v2.png",
   "./manifest.json"
 ];
 const APP_SHELL = [
